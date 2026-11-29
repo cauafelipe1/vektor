@@ -6,7 +6,7 @@ BISON = bison
 BUILD_DIR = build
 TARGET = vektor
 
-OBJS = $(BUILD_DIR)/parser.tab.o $(BUILD_DIR)/lex.yy.o $(BUILD_DIR)/ast.o $(BUILD_DIR)/codegen.o $(BUILD_DIR)/main.o
+OBJS = $(BUILD_DIR)/parser.tab.o $(BUILD_DIR)/lex.yy.o $(BUILD_DIR)/ast.o $(BUILD_DIR)/semcheck.o $(BUILD_DIR)/codegen.o $(BUILD_DIR)/main.o
 
 .PHONY: all clean test
 
@@ -42,13 +42,18 @@ $(BUILD_DIR)/ast.o: src/ir/ast.c include/ast.h
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c src/ir/ast.c -o $(BUILD_DIR)/ast.o
 
+# compile semantic checker
+$(BUILD_DIR)/semcheck.o: src/ir/semcheck.c include/semcheck.h include/ast.h
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c src/ir/semcheck.c -o $(BUILD_DIR)/semcheck.o
+
 # compile python code generator
 $(BUILD_DIR)/codegen.o: src/backend/codegen.c include/codegen.h include/ast.h
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c src/backend/codegen.c -o $(BUILD_DIR)/codegen.o
 
 # compile cli driver
-$(BUILD_DIR)/main.o: src/cli/main.c include/ast.h include/codegen.h
+$(BUILD_DIR)/main.o: src/cli/main.c include/ast.h include/codegen.h include/semcheck.h
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c src/cli/main.c -o $(BUILD_DIR)/main.o
 

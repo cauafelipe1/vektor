@@ -1,0 +1,26 @@
+% intentional semantic errors for compiler demos
+% run: ./compiler/vektor --emit-only examples/semantic_errors.vk
+% expected: one or more [Vektor Semantic Error] lines and non-zero exit
+
+% 1) undeclared identifier
+x = missing_var + 1;
+
+% 2) unknown function
+y = warp();
+
+% 3) cannot reassign a preamble builtin
+sim = planet();
+
+% 4) unknown attribute on a known entity type
+body = planet();
+body.nope = 1;
+
+% 5) type mismatch: string assigned to numeric field
+body.mass = "heavy";
+
+% 6) wrong arity for a builtin factory
+z = star(1, 2);
+
+% 7) indexing a non-vector value
+n = 10;
+n[0] = 1;

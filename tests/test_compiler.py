@@ -298,6 +298,84 @@ def test_negative_unterminated_string_reports_line_and_skips_output(tmp_path: Pa
     assert not out_file.exists()
 
 
+def test_negative_undeclared_identifier(tmp_path: Path) -> None:
+    # verify use of an undeclared name fails semantic check without emitting python
+    src_file = tmp_path / "undeclared.vk"
+    out_file = tmp_path / "should_not_exist_undeclared.py"
+    src_file.write_text("x = y + 1;\n", encoding="utf-8")
+
+    result = run_compiler(["--emit-only", "-o", str(out_file), str(src_file)])
+    assert result.returncode != 0
+    assert "[Vektor Semantic Error] Line 1: undeclared identifier 'y'" in result.stderr
+    assert not out_file.exists()
+
+
+def test_negative_unknown_attribute(tmp_path: Path) -> None:
+    # verify unknown attribute on a known entity type fails semantic check
+    src_file = tmp_path / "bad_attr.vk"
+    out_file = tmp_path / "should_not_exist_attr.py"
+    src_file.write_text(
+        "body = planet();\n"
+        "body.nope = 1;\n",
+        encoding="utf-8",
+    )
+
+    result = run_compiler(["--emit-only", "-o", str(out_file), str(src_file)])
+    assert result.returncode != 0
+    assert "unknown attribute 'nope' on type 'Planet'" in result.stderr
+    assert not out_file.exists()
+
+
+def test_negative_type_mismatch_on_attribute(tmp_path: Path) -> None:
+    # verify assigning a string to a numeric attribute fails semantic check
+    src_file = tmp_path / "bad_type.vk"
+    out_file = tmp_path / "should_not_exist_type.py"
+    src_file.write_text(
+        "body = planet();\n"
+        'body.mass = "heavy";\n',
+        encoding="utf-8",
+    )
+
+    result = run_compiler(["--emit-only", "-o", str(out_file), str(src_file)])
+    assert result.returncode != 0
+    assert "type mismatch" in result.stderr
+    assert not out_file.exists()
+
+
+def test_negative_builtin_reassignment(tmp_path: Path) -> None:
+    # verify reassignment of preamble builtin sim is rejected
+    src_file = tmp_path / "shadow_sim.vk"
+    out_file = tmp_path / "should_not_exist_shadow.py"
+    src_file.write_text("sim = planet();\n", encoding="utf-8")
+
+    result = run_compiler(["--emit-only", "-o", str(out_file), str(src_file)])
+    assert result.returncode != 0
+    assert "cannot reassign builtin 'sim'" in result.stderr
+    assert not out_file.exists()
+
+
+def test_negative_unknown_function(tmp_path: Path) -> None:
+    # verify calling an unknown function fails semantic check
+    src_file = tmp_path / "bad_call.vk"
+    out_file = tmp_path / "should_not_exist_call.py"
+    src_file.write_text("x = warp();\n", encoding="utf-8")
+
+    result = run_compiler(["--emit-only", "-o", str(out_file), str(src_file)])
+    assert result.returncode != 0
+    assert "unknown function 'warp'" in result.stderr
+    assert not out_file.exists()
+
+
+def test_ast_demo_passes_semantic_check(tmp_path: Path) -> None:
+    # verify the short grammar showcase emits cleanly under semantic validation
+    out_file = tmp_path / "ast_demo.py"
+    result = run_compiler(
+        ["--emit-only", "-o", str(out_file), str(REPO_ROOT / "examples" / "ast_demo.vk")]
+    )
+    assert result.returncode == 0, result.stderr
+    assert out_file.is_file()
+
+
 @pytest.mark.parametrize(
     "cli_args",
     [

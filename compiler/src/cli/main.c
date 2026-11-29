@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include "ast.h"
 #include "codegen.h"
+#include "semcheck.h"
 
 // flex and bison external entry points
 extern FILE *yyin;
@@ -220,6 +221,14 @@ int main(int argc, char **argv) {
 
     // abort cleanly before creating or truncating any output file on parse error
     if (parse_status != 0 || ast_root == NULL) {
+        ast_free(ast_root);
+        ast_root = NULL;
+        yylex_destroy();
+        return 1;
+    }
+
+    // reject programs with undeclared names, bad attributes, or type mismatches
+    if (semcheck_program(ast_root) != 0) {
         ast_free(ast_root);
         ast_root = NULL;
         yylex_destroy();
